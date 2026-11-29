@@ -5,13 +5,21 @@ import {
   Plus,
   ChartNoAxesColumn,
   Users,
+  UserRound,
   LogOut,
   AlertCircle,
   ArrowDownLeft,
   ArrowUpRight,
   Sparkles,
-  RefreshCw
+  RefreshCw,
+  Camera,
+  Copy,
+  Check,
+  Crown,
+  Shield,
+  User
 } from 'lucide-react'
+
 import {
   BarChart,
   Bar,
@@ -25,6 +33,7 @@ import {
 } from 'recharts'
 
 import { supabase } from './lib/supabase'
+
 import {
   isCloud,
   getSession,
@@ -35,8 +44,12 @@ import {
   addTransaction,
   saveBudget,
   createFamily,
-  joinFamily
+  joinFamily,
+  setActiveFamily,
+  updateProfile,
+  uploadAvatar
 } from './lib/data'
+
 import { generateInsights } from './lib/insights'
 
 const money = n =>
@@ -50,10 +63,45 @@ const COLORS = ['#7acb68', '#ffdf63', '#ff7569', '#654bd8', '#b8a8f2']
 
 const today = () => new Date().toISOString().slice(0, 10)
 
+const getInitial = name =>
+  (name || 'U').trim().slice(0, 1).toUpperCase()
+
+function Avatar({ src, name, size = 44 }) {
+  return (
+    <div
+      className="avatar profile-avatar"
+      style={{ width: size, height: size, minWidth: size }}
+    >
+      {src ? (
+        <img src={src} alt={name || 'User avatar'} />
+      ) : (
+        getInitial(name)
+      )}
+    </div>
+  )
+}
+
+function RoleIcon({ role }) {
+  if (role === 'owner') return <Crown size={15} />
+  if (role === 'admin') return <Shield size={15} />
+  return <User size={15} />
+}
+
+function roleName(role) {
+  if (role === 'owner') return 'Owner'
+  if (role === 'admin') return 'Admin'
+  return 'Member'
+}
+
 export default function App() {
   const [user, setUser] = useState(null)
+
   const [data, setData] = useState({
+    profile: null,
     family: null,
+    activeFamily: null,
+    families: [],
+    members: [],
     transactions: [],
     budgets: []
   })
@@ -68,6 +116,7 @@ export default function App() {
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
 
+  const [profileName, setProfileName] = useState('')
   const [tx, setTx] = useState({
     title: '',
     category: 'Food',
@@ -91,36 +140,87 @@ export default function App() {
     setBusy(true)
 
     try {
-      setData(await loadData(u))
+      const result = await loadData(u)
+      setData(result)
+      setProfileName(result.profile?.full_name || '')
     } catch (e) {
-      setError(e.message)
+      setError(e.message || 'Could not load your data.')
     } finally {
       setBusy(false)
     }
   }
 
   useEffect(() => {
-    if (supabase) {
-      getSession().then(s => {
-        if (s?.user) {
-          setUser(s.user)
+    if (!supabase) return
+
+    let mounted = true
+
+    async function initialize() {
+      try {
+        const session = await getSession()
+
+        if (!mounted) return
+
+        if (session?.user) {
+          setUser(session.user)
           setDemo(false)
-          refresh(s.user)
+
+          const result = await loadData(session.user)
+
+          if (mounted) {
+            setData(result)
+            setProfileName(result.profile?.full_name || '')
+          }
         }
-      })
-
-      const {
-        data: { subscription }
-      } = supabase.auth.onAuthStateChange((_e, s) => {
-        setUser(s?.user || null)
-
-        if (s?.user) {
-          setDemo(false)
-          setTimeout(() => refresh(s.user), 0)
+      } catch (e) {
+        if (mounted) {
+          setError(e.message || 'Authentication initialization failed.')
         }
-      })
+      }
+    }
 
-      return () => subscription.unsubscribe()
+    initialize()
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return
+
+      const currentUser = session?.user || null
+      setUser(currentUser)
+
+      if (currentUser) {
+        setDemo(false)
+
+        setTimeout(async () => {
+          if (!mounted) return
+
+          try {
+            const result = await loadData(currentUser)
+            if (!mounted) return
+
+            setData(result)
+            setProfileName(result.profile?.full_name || '')
+          } catch (e) {
+            if (mounted) setError(e.message || 'Could not load your data.')
+          }
+        }, 0)
+      } else {
+        setData({
+          profile: null,
+          family: null,
+          activeFamily: null,
+          families: [],
+          members: [],
+          transactions: [],
+          budgets: []
+        })
+      }
+    })
+
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
     }
   }, [])
 
@@ -132,16 +232,16 @@ export default function App() {
     () =>
       data.transactions
         .filter(t => t.type === 'income')
-        .reduce((s, t) => s + Number(t.amount), 0),
-    [data]
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0),
+    [data.transactions]
   )
 
   const spent = useMemo(
     () =>
       data.transactions
         .filter(t => t.type === 'expense')
-        .reduce((s, t) => s + Number(t.amount), 0),
-    [data]
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0),
+    [data.transactions]
   )
 
   const balance = income - spent
@@ -154,26 +254,29 @@ export default function App() {
           t.category === b.category &&
           String(t.date).slice(0, 7) === today().slice(0, 7)
       )
-      .reduce((s, t) => s + Number(t.amount), 0)
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0)
 
     return {
       ...b,
       used,
-      percent: b.limit_amount ? (used / Number(b.limit_amount)) * 100 : 0
+      percent: b.limit_amount
+        ? (used / Number(b.limit_amount)) * 100
+        : 0
     }
   })
 
   const byCategory = Object.entries(
     data.transactions
       .filter(t => t.type === 'expense')
-      .reduce(
-        (a, t) => ({
-          ...a,
-          [t.category]: (a[t.category] || 0) + Number(t.amount)
-        }),
-        {}
-      )
-  ).map(([name, value]) => ({ name, value }))
+      .reduce((result, t) => {
+        result[t.category] =
+          (result[t.category] || 0) + Number(t.amount || 0)
+        return result
+      }, {})
+  ).map(([category, value]) => ({
+    name: category,
+    value
+  }))
 
   const insights = useMemo(
     () => generateInsights(data.transactions, data.budgets),
@@ -187,7 +290,9 @@ export default function App() {
 
     try {
       await fn()
-      await refresh()
+      const result = await loadData(user)
+      setData(result)
+      setProfileName(result.profile?.full_name || '')
     } catch (e) {
       setError(e.message || String(e))
     } finally {
@@ -197,32 +302,57 @@ export default function App() {
 
   async function submitAuth(e) {
     e.preventDefault()
+    setError('')
+    setNotice('')
+    setBusy(true)
 
-    await act(async () => {
+    try {
       if (authMode === 'signup') {
-        await signUp(email, password, name)
-      } else {
-        await signIn(email, password)
-      }
+        if (password.length < 6) {
+          throw new Error('Password must contain at least 6 characters.')
+        }
 
-      setNotice('Authentication request completed.')
-    })
+        const result = await signUp(email.trim(), password, name.trim())
+
+        if (result.session) {
+          setNotice('Account created successfully! Welcome to Budgy.')
+        } else {
+          setNotice(
+            'Account created! Please check your email and confirm your account before signing in.'
+          )
+        }
+      } else {
+        await signIn(email.trim(), password)
+        setNotice('Welcome back!')
+      }
+    } catch (e) {
+      setError(e.message || 'Authentication failed. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function submitTx(e) {
     e.preventDefault()
 
-    if (!tx.title || Number(tx.amount) <= 0) {
-      return setError('Enter a title and an amount greater than zero.')
+    if (!tx.title.trim() || Number(tx.amount) <= 0) {
+      setError('Enter a title and an amount greater than zero.')
+      return
     }
 
     await act(async () => {
       await addTransaction(user, {
         ...tx,
+        title: tx.title.trim(),
         amount: Number(tx.amount)
       })
 
-      setTx({ ...tx, title: '', amount: '' })
+      setTx({
+        ...tx,
+        title: '',
+        amount: ''
+      })
+
       setNotice('Transaction saved.')
     })
   }
@@ -232,7 +362,8 @@ export default function App() {
 
     await act(async () => {
       await createFamily(user, familyName)
-      setNotice('Family created.')
+      setFamilyName('Our Family')
+      setNotice('Family created. You are the owner.')
     })
   }
 
@@ -241,6 +372,7 @@ export default function App() {
 
     await act(async () => {
       await joinFamily(user, invite)
+      setInvite('')
       setNotice('You joined the family.')
     })
   }
@@ -249,9 +381,68 @@ export default function App() {
     e.preventDefault()
 
     await act(async () => {
-      await saveBudget(user, budget.category, Number(budget.limit_amount))
+      await saveBudget(
+        user,
+        budget.category,
+        Number(budget.limit_amount)
+      )
+
       setNotice('Budget saved.')
     })
+  }
+
+  async function saveProfile(e) {
+    e.preventDefault()
+
+    if (!profileName.trim()) {
+      setError('Please enter your name.')
+      return
+    }
+
+    await act(async () => {
+      await updateProfile(user, profileName)
+      setNotice('Your profile has been updated.')
+    })
+  }
+
+  async function changeAvatar(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      setError('Please select an image file.')
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Image must be smaller than 5 MB.')
+      return
+    }
+
+    await act(async () => {
+      await uploadAvatar(user, file)
+      setNotice('Profile picture updated.')
+    })
+
+    e.target.value = ''
+  }
+
+  async function switchFamily(familyId) {
+    if (familyId === data.family?.id) return
+
+    await act(async () => {
+      await setActiveFamily(user, familyId)
+      setNotice('Active family changed.')
+    })
+  }
+
+  async function copyInvite(code) {
+    try {
+      await navigator.clipboard.writeText(code)
+      setNotice('Invite code copied.')
+    } catch {
+      setError('Could not copy the code. Please copy it manually.')
+    }
   }
 
   const categories = [
@@ -270,7 +461,8 @@ export default function App() {
     [Plus, 'Add'],
     [Sparkles, 'AI Insights'],
     [ChartNoAxesColumn, 'Reports'],
-    [Users, 'Family']
+    [Users, 'Family'],
+    [UserRound, 'Profile']
   ]
 
   if (!user && !demo) {
@@ -315,16 +507,23 @@ export default function App() {
             minLength="6"
           />
 
-          <button className="primary">
-            {authMode === 'login' ? 'Sign in' : 'Sign up'}
+          <button className="primary" disabled={busy}>
+            {busy
+              ? 'Please wait...'
+              : authMode === 'login'
+                ? 'Sign in'
+                : 'Sign up'}
           </button>
 
           <button
             type="button"
             className="textbutton"
-            onClick={() =>
+            disabled={busy}
+            onClick={() => {
+              setError('')
+              setNotice('')
               setAuthMode(authMode === 'login' ? 'signup' : 'login')
-            }
+            }}
           >
             {authMode === 'login'
               ? 'Create an account'
@@ -332,12 +531,27 @@ export default function App() {
           </button>
         </form>
 
-        <p className="muted center">Cloud mode · Supabase</p>
+        {notice && <div className="alert success">{notice}</div>}
 
-        {error && <p className="error">{error}</p>}
+        {error && (
+          <div className="alert danger">
+            <AlertCircle size={18} />
+            {error}
+          </div>
+        )}
+
+        <p className="muted center">Cloud mode · Supabase</p>
       </main>
     )
   }
+
+  const displayName =
+    data.profile?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.email?.split('@')[0] ||
+    'Budgy User'
+
+  const avatarUrl = data.profile?.avatar_url || ''
 
   return (
     <div className="app">
@@ -348,14 +562,14 @@ export default function App() {
         </div>
 
         <nav>
-          {navigation.map(([I, n]) => (
+          {navigation.map(([Icon, label]) => (
             <button
-              key={n}
-              className={tab === n ? 'navactive' : ''}
-              onClick={() => setTab(n)}
+              key={label}
+              className={tab === label ? 'navactive' : ''}
+              onClick={() => setTab(label)}
             >
-              <I size={19} />
-              {n}
+              <Icon size={19} />
+              {label}
             </button>
           ))}
         </nav>
@@ -367,7 +581,8 @@ export default function App() {
 
           {!demo && (
             <button onClick={() => act(signOut)}>
-              <LogOut size={17} /> Sign out
+              <LogOut size={17} />
+              Sign out
             </button>
           )}
         </div>
@@ -380,11 +595,13 @@ export default function App() {
             <h1>{tab === 'Home' ? 'Good day 👋' : tab}</h1>
           </div>
 
-          <div className="avatar">
-            {(user?.user_metadata?.full_name || 'A')
-              .slice(0, 1)
-              .toUpperCase()}
-          </div>
+          <button
+            className="header-profile"
+            onClick={() => setTab('Profile')}
+            title="Open profile"
+          >
+            <Avatar src={avatarUrl} name={displayName} />
+          </button>
         </header>
 
         {error && (
@@ -394,16 +611,22 @@ export default function App() {
           </div>
         )}
 
-        {notice && <div className="alert success">{notice}</div>}
+        {notice && (
+          <div className="alert success">
+            {notice}
+          </div>
+        )}
 
         {demo && (
           <div className="demo-banner">
             You're exploring Budgy in Demo Mode. Data is saved only in this
             browser.
+
             <button
               onClick={() => {
                 setDemo(false)
                 setError('')
+                setNotice('')
               }}
             >
               Use cloud login
@@ -415,7 +638,12 @@ export default function App() {
           <>
             <section className="balance">
               <div className="balancehead">
-                <span>Family balance</span>
+                <span>
+                  {data.family?.name
+                    ? `${data.family.name} balance`
+                    : 'Family balance'}
+                </span>
+
                 <span className="month">
                   {new Date().toLocaleString('en', { month: 'long' })}
                 </span>
@@ -464,8 +692,8 @@ export default function App() {
 
                     {b.percent > 100 && (
                       <small className="over">
-                        ⚠ {b.category} is {Math.round(b.percent - 100)}% over
-                        budget
+                        ⚠ {b.category} is {Math.round(b.percent - 100)}%
+                        over budget
                       </small>
                     )}
                   </div>
@@ -500,9 +728,7 @@ export default function App() {
 
                   <div className="txdesc">
                     <b>{t.title}</b>
-                    <small>
-                      {t.category} · {t.date}
-                    </small>
+                    <small>{t.category} · {t.date}</small>
                   </div>
 
                   <strong
@@ -542,7 +768,11 @@ export default function App() {
                     type="button"
                     className={tx.type === 'income' ? 'chosen' : ''}
                     onClick={() =>
-                      setTx({ ...tx, type: 'income', category: 'Income' })
+                      setTx({
+                        ...tx,
+                        type: 'income',
+                        category: 'Income'
+                      })
                     }
                   >
                     Income
@@ -575,9 +805,7 @@ export default function App() {
                   {(tx.type === 'income'
                     ? ['Income', 'Salary', 'Freelance', 'Other']
                     : categories
-                  ).map(c => (
-                    <option key={c}>{c}</option>
-                  ))}
+                  ).map(c => <option key={c}>{c}</option>)}
                 </select>
 
                 <label>Date</label>
@@ -604,9 +832,7 @@ export default function App() {
                     setBudget({ ...budget, category: e.target.value })
                   }
                 >
-                  {categories.map(c => (
-                    <option key={c}>{c}</option>
-                  ))}
+                  {categories.map(c => <option key={c}>{c}</option>)}
                 </select>
 
                 <label>Monthly limit (₸)</label>
@@ -620,7 +846,9 @@ export default function App() {
                   required
                 />
 
-                <button className="primary">Save budget</button>
+                <button className="primary" disabled={busy}>
+                  Save budget
+                </button>
               </form>
 
               <p className="muted small">
@@ -635,7 +863,6 @@ export default function App() {
             <div className="panel ai-intro">
               <div className="ai-heading">
                 <Sparkles size={28} />
-
                 <div>
                   <h2>Your Financial Assistant</h2>
                   <p>
@@ -650,16 +877,12 @@ export default function App() {
               <div className="ai-stats">
                 <div>
                   <small>Income</small>
-                  <strong className="green">
-                    {money(insights.totalIncome)}
-                  </strong>
+                  <strong className="green">{money(insights.totalIncome)}</strong>
                 </div>
-
                 <div>
                   <small>Expenses</small>
                   <strong>{money(insights.totalSpent)}</strong>
                 </div>
-
                 <div>
                   <small>Transactions</small>
                   <strong>{insights.transactionCount}</strong>
@@ -683,9 +906,7 @@ export default function App() {
                   <Sparkles size={19} />
                   <h3>{item.title}</h3>
                 </div>
-
                 <p>{item.message}</p>
-
                 <div className="insight-action">
                   <b>Recommended action</b>
                   <p>{item.action}</p>
@@ -694,8 +915,9 @@ export default function App() {
             ))}
 
             <p className="muted small">
-              Insights are calculated from recorded financial data. They are
-              informational suggestions, not professional financial advice.
+              Insights are calculated from recorded financial data.
+              They are informational suggestions, not professional
+              financial advice.
             </p>
           </section>
         )}
@@ -707,12 +929,10 @@ export default function App() {
                 <span>Income</span>
                 <b className="green">{money(income)}</b>
               </div>
-
               <div className="panel stat">
                 <span>Expenses</span>
                 <b>{money(spent)}</b>
               </div>
-
               <div className="panel stat">
                 <span>Balance</span>
                 <b>{money(balance)}</b>
@@ -722,7 +942,6 @@ export default function App() {
             <div className="two">
               <section className="panel chartpanel">
                 <h2>Spending by category</h2>
-
                 {byCategory.length ? (
                   <ResponsiveContainer width="100%" height={260}>
                     <PieChart>
@@ -733,15 +952,14 @@ export default function App() {
                         outerRadius={90}
                         label
                       >
-                        {byCategory.map((x, i) => (
+                        {byCategory.map((item, index) => (
                           <Cell
-                            key={x.name}
-                            fill={COLORS[i % COLORS.length]}
+                            key={item.name}
+                            fill={COLORS[index % COLORS.length]}
                           />
                         ))}
                       </Pie>
-
-                      <Tooltip formatter={v => money(v)} />
+                      <Tooltip formatter={value => money(value)} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
@@ -751,13 +969,12 @@ export default function App() {
 
               <section className="panel chartpanel">
                 <h2>Budget usage</h2>
-
                 {budgetRows.length ? (
                   <ResponsiveContainer width="100%" height={260}>
                     <BarChart data={budgetRows}>
                       <XAxis dataKey="category" />
                       <YAxis />
-                      <Tooltip formatter={v => money(v)} />
+                      <Tooltip formatter={value => money(value)} />
                       <Bar
                         dataKey="used"
                         fill="#654bd8"
@@ -779,58 +996,255 @@ export default function App() {
         )}
 
         {tab === 'Family' && (
-          <div className="two">
-            <section className="panel formpanel">
-              <Users color="#654bd8" />
-
-              <h2>{data.family?.name || 'Your family'}</h2>
-
-              <p className="muted">
-                Invite relatives to share one household budget.
-              </p>
+          <div className="family-page">
+            <section className="panel family-current">
+              <div className="family-current-top">
+                <div>
+                  <span className="eyebrow">ACTIVE WORKSPACE</span>
+                  <h2>{data.family?.name || 'No active family'}</h2>
+                  <p className="muted">
+                    {data.family
+                      ? 'Your family members and shared household budget.'
+                      : 'Create a family or join one using an invite code.'}
+                  </p>
+                </div>
+                <Users size={30} color="#654bd8" />
+              </div>
 
               {data.family?.code && (
                 <div className="invitecode">
                   <span>Family invite code</span>
-                  <b>{data.family.code}</b>
+                  <div className="invite-code-row">
+                    <b>{data.family.code}</b>
+                    <button
+                      type="button"
+                      className="copy-button"
+                      onClick={() => copyInvite(data.family.code)}
+                      title="Copy invite code"
+                    >
+                      <Copy size={17} />
+                      Copy
+                    </button>
+                  </div>
                 </div>
               )}
+            </section>
 
-              <form onSubmit={doFamily}>
-                <label>Create a family</label>
+            <section className="panel members-panel">
+              <div className="sectionhead">
+                <h2>Family members</h2>
+                <span className="muted small">
+                  {data.members.length} members
+                </span>
+              </div>
+
+              {data.members.length ? (
+                <div className="member-list">
+                  {data.members.map(member => (
+                    <div className="member-row" key={member.user_id || member.id}>
+                      <Avatar
+                        src={member.avatar_url}
+                        name={member.full_name}
+                        size={42}
+                      />
+                      <div className="member-info">
+                        <b>{member.full_name}</b>
+                        <small>
+                          {member.user_id === user?.id ? 'You' : 'Family member'}
+                        </small>
+                      </div>
+                      <span className={`role-pill role-${member.role}`}>
+                        <RoleIcon role={member.role} />
+                        {roleName(member.role)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="muted">
+                  No members to display yet. Create or join a family.
+                </p>
+              )}
+            </section>
+
+            <section className="panel family-switch-panel">
+              <h2>Your families</h2>
+              <p className="muted small">
+                Switch between the families you belong to.
+              </p>
+
+              {data.families.length ? (
+                <div className="family-list">
+                  {data.families.map(family => (
+                    <div className="family-row" key={family.id}>
+                      <div className="family-symbol">⌂</div>
+                      <div className="member-info">
+                        <b>{family.name}</b>
+                        <small>{roleName(family.role)}</small>
+                      </div>
+                      {family.id === data.family?.id ? (
+                        <span className="active-family-label">
+                          <Check size={15} /> Active
+                        </span>
+                      ) : (
+                        <button
+                          className="textbutton"
+                          disabled={busy}
+                          onClick={() => switchFamily(family.id)}
+                        >
+                          Switch
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="muted">You haven't joined any families yet.</p>
+              )}
+            </section>
+
+            <div className="two family-actions">
+              <section className="panel formpanel">
+                <h2>Create a family</h2>
+                <p className="muted small">
+                  Start a new shared budget and invite your relatives.
+                </p>
+
+                <form onSubmit={doFamily}>
+                  <label>Family name</label>
+                  <input
+                    value={familyName}
+                    onChange={e => setFamilyName(e.target.value)}
+                    placeholder="e.g. The Berik family"
+                    required
+                  />
+                  <button className="primary" disabled={busy}>
+                    Create family
+                  </button>
+                </form>
+              </section>
+
+              <section className="panel formpanel">
+                <h2>Join a family</h2>
+                <p className="muted small">
+                  Enter an invite code shared by a family member.
+                </p>
+
+                <form onSubmit={doJoin}>
+                  <label>Invite code</label>
+                  <input
+                    value={invite}
+                    onChange={e => setInvite(e.target.value)}
+                    placeholder="Enter family code"
+                    required
+                  />
+                  <button className="primary" disabled={busy}>
+                    Join family
+                  </button>
+                </form>
+              </section>
+            </div>
+          </div>
+        )}
+
+        {tab === 'Profile' && (
+          <div className="profile-page">
+            <section className="panel profile-hero">
+              <div className="profile-avatar-large">
+                <Avatar src={avatarUrl} name={displayName} size={94} />
+                <label className="avatar-upload-button" title="Change avatar">
+                  <Camera size={17} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={changeAvatar}
+                    disabled={busy}
+                  />
+                </label>
+              </div>
+
+              <div className="profile-hero-info">
+                <h2>{displayName}</h2>
+                <p>{user?.email || 'Demo account'}</p>
+                <span className="profile-status">
+                  {demo ? 'Demo account' : 'Budgy member'}
+                </span>
+              </div>
+            </section>
+
+            <section className="panel formpanel profile-edit">
+              <h2>Personal information</h2>
+
+              <form onSubmit={saveProfile}>
+                <label>Full name</label>
                 <input
-                  value={familyName}
-                  onChange={e => setFamilyName(e.target.value)}
+                  value={profileName}
+                  onChange={e => setProfileName(e.target.value)}
+                  placeholder="Your full name"
                   required
                 />
-                <button className="primary">Create family</button>
+
+                <label>Email address</label>
+                <input
+                  value={user?.email || 'Demo mode'}
+                  disabled
+                  readOnly
+                />
+
+                <button className="primary" disabled={busy}>
+                  Save changes
+                </button>
               </form>
             </section>
 
-            <section className="panel formpanel">
-              <h2>Join a family</h2>
+            <section className="panel profile-families">
+              <div className="sectionhead">
+                <h2>My families</h2>
+                <span className="muted small">
+                  {data.families.length} joined
+                </span>
+              </div>
 
-              <form onSubmit={doJoin}>
-                <label>Invite code</label>
-                <input
-                  value={invite}
-                  onChange={e => setInvite(e.target.value)}
-                  placeholder="Enter family code"
-                  required
-                />
-                <button className="primary">Join family</button>
-              </form>
+              {data.families.length ? (
+                <div className="family-list">
+                  {data.families.map(family => (
+                    <div className="family-row" key={family.id}>
+                      <div className="family-symbol">⌂</div>
+                      <div className="member-info">
+                        <b>{family.name}</b>
+                        <small>
+                          <RoleIcon role={family.role} />
+                          {' '}{roleName(family.role)}
+                        </small>
+                      </div>
+                      {family.id === data.family?.id && (
+                        <span className="active-family-label">
+                          <Check size={15} /> Active
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="muted">
+                  You are not a member of any family yet. Go to Family to
+                  create or join one.
+                </p>
+              )}
 
-              <p className="muted small">
-                Demo mode uses the sample family code shown above. Cloud mode
-                uses a secure invite code.
-              </p>
+              <button
+                className="primary profile-family-button"
+                onClick={() => setTab('Family')}
+              >
+                Manage families
+              </button>
             </section>
           </div>
         )}
 
         <footer>
           Budgy · Every family, one plan, zero surprises.
+
           <span>
             {busy ? (
               <RefreshCw size={14} className="spin" />
@@ -843,14 +1257,14 @@ export default function App() {
       </main>
 
       <nav className="mobilebar">
-        {navigation.map(([I, n]) => (
+        {navigation.map(([Icon, label]) => (
           <button
-            key={n}
-            className={tab === n ? 'navactive' : ''}
-            onClick={() => setTab(n)}
+            key={label}
+            className={tab === label ? 'navactive' : ''}
+            onClick={() => setTab(label)}
           >
-            <I size={19} />
-            <small>{n}</small>
+            <Icon size={19} />
+            <small>{label === 'AI Insights' ? 'Insights' : label}</small>
           </button>
         ))}
       </nav>

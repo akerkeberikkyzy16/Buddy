@@ -140,3 +140,320 @@
     font-size: 14px;
   }
 }
+
+/* PROFILE */
+
+.header-profile {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.profile-avatar {
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 17px;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-page,
+.family-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 27px;
+}
+
+.profile-avatar-large {
+  position: relative;
+  width: 94px;
+  height: 94px;
+  flex-shrink: 0;
+}
+
+.profile-avatar-large .avatar {
+  width: 94px !important;
+  height: 94px !important;
+  font-size: 30px;
+}
+
+.avatar-upload-button {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #654bd8;
+  color: white;
+  display: grid;
+  place-items: center;
+  border: 3px solid white;
+  cursor: pointer;
+}
+
+.avatar-upload-button input {
+  display: none;
+}
+
+.profile-hero-info h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+}
+
+.profile-hero-info p {
+  margin: 0 0 9px;
+  color: #928ba9;
+  font-size: 13px;
+}
+
+.profile-status {
+  display: inline-block;
+  background: #f0edff;
+  color: #654bd8;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.profile-edit {
+  max-width: 650px;
+}
+
+.profile-families {
+  max-width: 650px;
+}
+
+.profile-family-button {
+  width: 100%;
+  margin-top: 18px;
+}
+
+/* FAMILY */
+
+.family-current {
+  padding: 23px;
+}
+
+.family-current-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.family-current-top h2 {
+  font-size: 23px;
+  margin: 8px 0;
+}
+
+.family-current-top p {
+  font-size: 13px;
+  margin: 0;
+}
+
+.invite-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.copy-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: #654bd8;
+  color: white;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.members-panel,
+.family-switch-panel {
+  padding: 21px;
+}
+
+.member-list,
+.family-list {
+  display: grid;
+}
+
+.member-row,
+.family-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 0;
+  border-bottom: 1px solid #f1eff7;
+}
+
+.member-row:last-child,
+.family-row:last-child {
+  border-bottom: 0;
+}
+
+.member-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.member-info b {
+  font-size: 13px;
+  color: #30245f;
+}
+
+.member-info small {
+  color: #928ba9;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.role-owner {
+  background: #fff3d4;
+  color: #a77814;
+}
+
+.role-admin {
+  background: #f0edff;
+  color: #654bd8;
+}
+
+.role-member {
+  background: #edf5ed;
+  color: #438c54;
+}
+
+.family-symbol {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #f0edff;
+  color: #654bd8;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  flex-shrink: 0;
+}
+
+.active-family-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #438c54;
+  background: #edf8ee;
+  padding: 7px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.family-actions {
+  align-items: start;
+}
+
+.family-actions .panel {
+  min-width: 0;
+}
+
+/* MOBILE */
+
+@media (max-width: 760px) {
+  .profile-hero {
+    padding: 19px;
+    gap: 16px;
+  }
+
+  .profile-avatar-large {
+    width: 76px;
+    height: 76px;
+  }
+
+  .profile-avatar-large .avatar {
+    width: 76px !important;
+    height: 76px !important;
+  }
+
+  .profile-hero-info h2 {
+    font-size: 18px;
+  }
+
+  .family-current-top h2 {
+    font-size: 20px;
+  }
+
+  .member-row,
+  .family-row {
+    gap: 9px;
+  }
+
+  .role-pill {
+    padding: 5px 7px;
+    font-size: 10px;
+  }
+
+  .mobilebar {
+    overflow-x: auto;
+    justify-content: space-between;
+  }
+
+  .mobilebar button {
+    flex: 1;
+    min-width: 0;
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+
+  .mobilebar small {
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 390px) {
+  .profile-hero {
+    align-items: flex-start;
+  }
+
+  .active-family-label {
+    font-size: 10px;
+    padding: 6px;
+  }
+
+  .role-pill {
+    gap: 3px;
+  }
+}
