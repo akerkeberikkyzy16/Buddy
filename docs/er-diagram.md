@@ -3,13 +3,13 @@
 
 ## Database Overview
 
-BUDGY uses PostgreSQL through Supabase.
+BUDGY uses PostgreSQL hosted on Supabase.
 
-The database supports user authentication, user
-profiles, multiple family memberships, shared
-transactions and category budgets.
+The public database schema contains five tables
+with 27 columns. Supabase Auth provides an
+additional authentication entity.
 
-## ER Diagram
+## Entity Relationship Diagram
 
 ```mermaid
 erDiagram
@@ -18,8 +18,10 @@ erDiagram
     }
 
     PROFILES {
-        uuid id PK
+        uuid id PK,FK
+        text full_name
         uuid family_id FK
+        timestamptz created_at
         text avatar_url
     }
 
@@ -27,6 +29,7 @@ erDiagram
         uuid id PK
         text name
         text invite_code
+        timestamptz created_at
     }
 
     FAMILY_MEMBERS {
@@ -38,16 +41,27 @@ erDiagram
     }
 
     TRANSACTIONS {
+        uuid id PK
         uuid family_id FK
         uuid created_by FK
+        text title
+        text category
+        text type
+        numeric amount
+        date date
+        timestamptz created_at
     }
 
     BUDGETS {
+        uuid id PK
         uuid family_id FK
+        text category
+        numeric limit_amount
     }
 
     AUTH_USERS ||--o| PROFILES : has
     AUTH_USERS ||--o{ FAMILY_MEMBERS : joins
+    PROFILES ||--o{ FAMILY_MEMBERS : participates
     FAMILIES ||--o{ FAMILY_MEMBERS : contains
     FAMILIES o|--o{ PROFILES : active_family
     FAMILIES ||--o{ TRANSACTIONS : records
@@ -57,78 +71,67 @@ erDiagram
 
 ## Entity Descriptions
 
-### AUTH_USERS
+| Entity | Description |
+|---|---|
+| AUTH_USERS | Supabase authentication accounts |
+| PROFILES | User names, avatars and active families |
+| FAMILIES | Family workspaces and invitation codes |
+| FAMILY_MEMBERS | Family memberships and user roles |
+| TRANSACTIONS | Income and expense records |
+| BUDGETS | Category-based spending limits |
 
-Supabase authentication accounts.
+## Relationships
 
-### PROFILES
+- One user can have one profile.
+- One user can belong to multiple families.
+- One family can contain multiple users.
+- One family can contain multiple transactions.
+- One family can contain multiple budgets.
+- One user can create multiple transactions.
+- A profile can have one active family or no active family.
 
-Stores user profile information, avatar URL and
-the currently selected family.
+The FAMILY_MEMBERS table implements the
+many-to-many relationship between users and families.
 
-### FAMILIES
+## Access Control
 
-Stores household names and invitation codes.
-
-### FAMILY_MEMBERS
-
-Associative entity connecting users and families.
-
-Supported roles:
+The database supports three membership roles:
 
 - owner
 - admin
 - member
 
-The combination of family_id and user_id is unique.
+Row Level Security is enabled on all five
+public tables.
 
-### TRANSACTIONS
-
-Stores financial records associated with a family
-and the user who created them.
-
-### BUDGETS
-
-Stores financial budget records associated with
-a family.
-
-## Relationships
-
-- A user can belong to multiple families.
-- A family can contain multiple users.
-- A family can contain multiple transactions.
-- A family can contain multiple budgets.
-- A user can create multiple transactions.
-- A profile identifies the user's active family.
-
-## Database Security
-
-Row Level Security is enabled for:
-
-- profiles
-- families
-- family_members
-- transactions
-- budgets
-
-Access to family records is restricted using
-membership verification functions.
+Family membership is verified through
+database functions before accessing family data.
 
 ## Database Functions
 
-- is_family_member()
-- shares_family_with()
-- set_active_family()
-- create_family()
-- join_family()
+- is_family_member(uuid)
+- shares_family_with(uuid)
+- set_active_family(uuid)
+- create_family(text)
+- join_family(text)
 
-## Schema Verification
+## Data Integrity
 
-This diagram is based on the supplied SQL migration.
-The complete column definitions, primary keys and
-foreign key constraints of the existing tables must
-be verified against the deployed database.
+- UUID primary keys identify database records.
+- Foreign keys connect related entities.
+- Family memberships have a unique family_id
+  and user_id combination.
+- Transaction amounts and budget limits use
+  numeric data types.
+- Categories are stored as text values.
 
-The family_members table is explicitly defined
-in the supplied migration.
-```
+## Verification
+
+All 27 public columns were verified using
+information_schema.columns.
+
+Public foreign keys were verified using
+information_schema.table_constraints.
+All foreign key relationships, including
+references to auth.users, have been verified
+using PostgreSQL system constraints.
