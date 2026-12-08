@@ -160,29 +160,44 @@ Open the URL displayed in the terminal.
 Without Supabase configuration, the application
 can operate in local demo mode.
 
+
 ## Cloud Configuration
 
-1. Create a Supabase project.
-2. Initialize the required database tables.
-3. Apply supabase/schema.sql.
-4. Apply supabase/admin_roles.sql.
-5. Configure the environment variables.
-6. Restart the application.
-7. Register an account and create a family.
+### Fresh Supabase Project
 
-The current schema.sql is a migration that assumes
-existing database tables. A complete initialization
-script is required for a fresh Supabase project.
+1. Create a new Supabase project.
+2. Open the Supabase SQL Editor.
+3. Execute supabase/full_schema.sql.
+4. Configure the environment variables in .env.
+5. Start the application using npm run dev.
+6. Register a test account and create a family.
 
-Environment variables:
+The full schema includes database tables,
+constraints, authentication triggers, database
+functions, Row Level Security policies,
+role-based permissions and avatar storage.
 
-```env
+Do not execute the historical migrations
+after running full_schema.sql.
+
+### Existing Database Migrations
+
+- schema.sql — family membership migration.
+- admin_roles.sql — administrative CRUD and RBAC.
+- security_hardening.sql — database privilege restrictions.
+
+These migrations document the evolution
+of the database during project development.
+
+### Environment Variables
+
 VITE_SUPABASE_URL=your_supabase_url
+
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
 
 Never commit private environment files,
 database passwords or service_role keys.
+
 
 ## Production Build
 
