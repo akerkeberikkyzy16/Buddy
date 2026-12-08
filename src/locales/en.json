@@ -147,5 +147,12 @@
   "Continue adding transactions to receive more relevant recommendations·": "Continue adding transactions to receive more relevant recommendations.",
   "Looking good!": "Looking good!",
   "No significant budget warnings were detected in your current records·": "No significant budget warnings were detected in your current records.",
-  "Keep tracking your family's income and expenses": "Keep tracking your family's income and expenses"
+  "Keep tracking your family's income and expenses": "Keep tracking your family's income and expenses",
+  "Admin Panel": "Admin Panel",
+  "Edit": "Edit",
+  "Delete": "Delete",
+  "Remove": "Remove",
+  "Cancel": "Cancel",
+  "Confirm deletion": "Confirm deletion",
+  "Changes saved": "Changes saved"
 }

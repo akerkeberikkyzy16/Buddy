@@ -147,5 +147,12 @@
   "Continue adding transactions to receive more relevant recommendations·": "Дәлірек кеңес алу үшін операцияларды қоса беріңіз.",
   "Looking good!": "Бәрі жақсы!",
   "No significant budget warnings were detected in your current records·": "Бюджет бойынша маңызды ескертулер жоқ.",
-  "Keep tracking your family's income and expenses": "Отбасы кірістері мен шығыстарын бақылауды жалғастырыңыз."
+  "Keep tracking your family's income and expenses": "Отбасы кірістері мен шығыстарын бақылауды жалғастырыңыз.",
+  "Admin Panel": "Әкімші панелі",
+  "Edit": "Өңдеу",
+  "Delete": "Жою",
+  "Remove": "Шығару",
+  "Cancel": "Бас тарту",
+  "Confirm deletion": "Жоюды растау",
+  "Changes saved": "Өзгерістер сақталды"
 }

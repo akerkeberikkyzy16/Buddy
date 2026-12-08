@@ -386,6 +386,7 @@ export default function App() {
 
   async function doBudget(e) {
     e.preventDefault()
+    if (!canAdmin && !demo) return
 
     await act(async () => {
       await saveBudget(
@@ -463,6 +464,9 @@ export default function App() {
     'Other'
   ]
 
+  const myRole = data.families.find(f => f.id === data.family?.id)?.role || data.members.find(m => m.user_id === user?.id)?.role
+  const canAdmin = !demo && !!user && !!data.family?.id && ['owner', 'admin'].includes(myRole)
+  useEffect(() => { if (tab === 'Admin Panel' && !canAdmin) setTab('Home') }, [tab, canAdmin])
   const navigation = [
     [Home, 'Home'],
     [Search, 'Search'],
@@ -470,7 +474,8 @@ export default function App() {
     [Sparkles, 'AI Insights'],
     [ChartNoAxesColumn, 'Reports'],
     [Users, 'Family'],
-    [UserRound, 'Profile']
+    [UserRound, 'Profile'],
+    ...(canAdmin ? [[Shield, 'Admin Panel']] : [])
   ]
 
   if (!user && !demo) {
@@ -636,7 +641,8 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'Search' && <section className="panel formpanel">
+        {tab === 'Admin Panel' && canAdmin && <AdminPanel key={data.family.id} data={data} role={myRole} user={user} categories={categories} refresh={refresh} />}
+        {tab === 'Search'  && <section className="panel formpanel">
           <h2>{tr("Search")}</h2>
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder={tr("Search transactions, budgets and categories")} />
           {query.trim() && (() => {
@@ -821,7 +827,7 @@ export default function App() {
               </form>
             </section>
 
-            <section className="panel formpanel">
+            {(canAdmin || demo) && <section className="panel formpanel">
               <h2>{tr("Set a budget")}</h2>
 
               <form onSubmit={doBudget}>
@@ -850,7 +856,7 @@ export default function App() {
               </form>
 
               <p className="muted small">{tr("Budgets track spending in the selected calendar month.")}</p>
-            </section>
+            </section>}
           </div>
         )}
 
@@ -1231,4 +1237,38 @@ export default function App() {
       </nav>
     </div>
   )
+}
+
+function AdminPanel({data, role, user, categories, refresh}) {
+  const [editing, setEditing] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const fid = data.family.id
+  async function run(action) {
+    setBusy(true); setMessage('')
+    try { const result = await action(); if (result.error) throw result.error; setEditing(null); await refresh(); setMessage(tr('Changes saved')) }
+    catch(e) { setMessage(e.message || String(e)) } finally { setBusy(false) }
+  }
+  function remove(table, id) {
+    if (window.confirm(tr('Confirm deletion'))) run(() => supabase.from(table).delete().eq('family_id', fid).eq('id', id).select('id').single())
+  }
+  function save(e) {
+    e.preventDefault()
+    const {table, id, title, category, type, amount, date, limit_amount} = editing
+    const values = table === 'transactions' ? {title: title.trim(), category, type, amount: Number(amount), date} : {category, limit_amount: Number(limit_amount)}
+    if (table === 'transactions' && !values.title) return
+    run(() => id ? supabase.from(table).update(values).eq('family_id', fid).eq('id', id).select('id').single() : supabase.from(table).insert({...values, family_id: fid, ...(table === 'transactions' ? {created_by:user.id} : {})}).select('id').single())
+  }
+  const change = (key,value) => setEditing(old => ({...old,[key]:value}))
+  return <div className="formpanel" style={{display:'grid',gap:16}}>
+    <section className="panel formpanel"><h2>{tr('Admin Panel')}</h2><p>{data.family.name} · {roleName(role)}</p>{message && <p role="status">{message}</p>}</section>
+    {editing && <section className="panel formpanel"><form onSubmit={save}><h2>{tr(editing.id ? 'Edit' : 'Add')}</h2>
+      {editing.table === 'transactions' && <><label>{tr('Description')}</label><input required value={editing.title} onChange={e=>change('title',e.target.value)}/><label>{tr('Type')}</label><select value={editing.type} onChange={e=>setEditing({...editing,type:e.target.value,category:e.target.value==='income'?'Income':'Food'})}><option value="expense">{tr('Expense')}</option><option value="income">{tr('Income')}</option></select></>}
+      <label>{tr('Category')}</label><select value={editing.category} onChange={e=>change('category',e.target.value)}>{[...new Set([...(editing.type==='income'?['Income','Salary','Freelance','Other']:categories),editing.category])].map(c=><option key={c} value={c}>{tr(c)}</option>)}</select>
+      <label>{tr('Amount (₸)')}</label><input required type="number" min="0.01" step="0.01" value={editing.table==='transactions'?editing.amount:editing.limit_amount} onChange={e=>change(editing.table==='transactions'?'amount':'limit_amount',e.target.value)}/>
+      {editing.table==='transactions' && <><label>{tr('Date')}</label><input required type="date" value={editing.date} onChange={e=>change('date',e.target.value)}/></>}
+      <button className="primary" disabled={busy}>{tr('Save changes')}</button><button type="button" disabled={busy} onClick={()=>setEditing(null)}>{tr('Cancel')}</button></form></section>}
+    <section className="panel formpanel"><h2>{tr('Family members')}</h2>{data.members.map(m=><div className="member-row" key={m.user_id}><div className="member-info"><b>{m.full_name}</b><small>{roleName(m.role)}</small></div>{role==='owner' && m.role!=='owner' && <select disabled={busy} value={m.role} onChange={e=>{const r=e.target.value;run(()=>supabase.rpc('admin_set_member_role',{fid,target:m.user_id,new_role:r}))}}><option value="member">{tr('Member')}</option><option value="admin">{tr('Admin')}</option></select>}{m.role!=='owner' && (role==='owner'||m.role==='member') && <button disabled={busy} onClick={()=>{if(window.confirm(tr('Confirm deletion')))run(()=>supabase.rpc('admin_remove_member',{fid,target:m.user_id}))}}>{tr('Remove')}</button>}</div>)}</section>
+    {['transactions','budgets'].map(table=><section className="panel formpanel" key={table}><h2>{tr(table==='transactions'?'Transactions':'Budgets')}</h2><button className="primary" disabled={busy} onClick={()=>setEditing(table==='transactions'?{table,title:'',category:'Food',type:'expense',amount:'',date:today()}:{table,category:'Food',limit_amount:''})}>{tr('Add')}</button>{data[table].map(x=><div className="member-row" key={x.id} style={{flexWrap:'wrap'}}><div className="member-info"><b>{x.title || tr(x.category)}</b><small>{money(x.amount ?? x.limit_amount)}</small></div><button disabled={busy} onClick={()=>setEditing({...x,table})}>{tr('Edit')}</button><button disabled={busy} onClick={()=>remove(table,x.id)}>{tr('Delete')}</button></div>)}</section>)}
+  </div>
 }

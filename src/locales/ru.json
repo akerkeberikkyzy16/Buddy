@@ -147,5 +147,12 @@
   "Continue adding transactions to receive more relevant recommendations·": "Продолжайте добавлять операции для более точных советов.",
   "Looking good!": "Всё хорошо!",
   "No significant budget warnings were detected in your current records·": "Существенных предупреждений о бюджете нет.",
-  "Keep tracking your family's income and expenses": "Продолжайте учитывать доходы и расходы семьи."
+  "Keep tracking your family's income and expenses": "Продолжайте учитывать доходы и расходы семьи.",
+  "Admin Panel": "Панель администратора",
+  "Edit": "Изменить",
+  "Delete": "Удалить",
+  "Remove": "Исключить",
+  "Cancel": "Отмена",
+  "Confirm deletion": "Подтвердить удаление",
+  "Changes saved": "Изменения сохранены"
 }
