@@ -1,46 +1,115 @@
-# Budgy — Family Budget Tracker
 
-A responsive React + Vite budgeting app with a local demo mode and an optional shared cloud backend (Supabase/PostgreSQL). The interface follows the supplied purple Budgy concept.
+# BUDGY — Family Budget Tracker
 
-## Requirements
-- Node.js 20 LTS or newer
-- Git
-- A GitHub account
-- Optional: Supabase account for shared cloud data
+> Every family, one plan, zero surprises.
 
-## Run on your Mac
+## Course Information
+
+- Course: Introduction to Information Systems
+- Instructor: Ainur Issabek
+- Lecture day and time: Monday
+- Group number and name: 9 Family Budget Group
+- Team number: 2
+- Project: BUDGY — Family Budget Tracker
+
+## Team Contributions
+
+| Student ID | GitHub Username | Contribution |
+|---|---|---|
+| 25B150360 | akerkeberikkyzy16 | UI/UX design and frontend |
+| 25B031081 | infolaktika-app | Database design and access policies |
+| 22B22B1514 | BimAke | Backend and authentication |
+| 25B152274 | Balzhanito07 | Full-stack integration |
+| 25B031074 | Malina-27 | Financial insights |
+| 23B031853 | alknvy | Mobile accessibility and PWA |
+
+## Project Overview
+
+BUDGY is a family budget management system that helps
+households track income, expenses and monthly budgets
+through a shared financial dashboard.
+
+## Live Application
+
+https://buddy-53cu.netlify.app
+
+## Technology Stack
+
+- React
+- Vite
+- JavaScript
+- Supabase
+- PostgreSQL
+- Progressive Web App (PWA)
+- Netlify
+
+## Features
+
+- User registration and authentication
+- Family creation and invitation codes
+- Income and expense tracking
+- Transaction categorization
+- Monthly category budgets
+- Balance calculation
+- Financial reports and charts
+- Responsive mobile interface
+
+## Final Demo Components
+
+| Component | Status |
+|---|---|
+| 5+ core functions | Implemented; live testing required |
+| Multi-language support | Missing |
+| Search | Not verified |
+| Admin panel | Not verified |
+
+## Installation
+
+Requirements: Node.js 20 or newer and Git.
+
 ```bash
+git clone https://github.com/akerkeberikkyzy16/Buddy.git
+cd Buddy
 npm install
 cp .env.example .env
 npm run dev
 ```
-Open the local URL printed by Vite (usually http://localhost:5173). Without Supabase credentials the app runs in Demo Mode and stores sample changes in this browser only.
 
-## Enable shared accounts
-1. Create a project at https://supabase.com.
-2. Open SQL Editor and run all of `supabase/schema.sql`.
-3. In Project Settings > API, copy Project URL and anon/public key.
-4. Put them in `.env` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-5. Restart `npm run dev`, register an account, create a family, then share its invite code.
-6. Never put a Supabase `service_role` key in frontend code or commit `.env`.
+Without Supabase configuration, the application runs
+in local demo mode.
 
-## Build and deploy
+## Cloud Configuration
+
+1. Create a Supabase project.
+2. Run supabase/schema.sql in the SQL Editor.
+3. Configure VITE_SUPABASE_URL and
+   VITE_SUPABASE_ANON_KEY in your local .env file.
+4. Restart the application.
+5. Register an account and create a family.
+
+Never commit .env files or service_role keys.
+
+## Production Build
+
 ```bash
 npm run build
 ```
-Deploy the repository to Vercel as a Vite project. Add the two `VITE_SUPABASE_*` environment variables in Vercel Project Settings, then redeploy. Share the deployed HTTPS URL; on supported phones use the browser's Add to Home Screen / Install option.
 
-## Features
-- Responsive dashboard and mobile bottom navigation
-- Income and expense entries
-- Category budgets and overspending warnings
-- Spending reports and charts
-- Family creation and invite-code joining in cloud mode
-- Local demo mode for classroom demonstration
+The application is deployed using Netlify.
 
-## Important scope notes
-- Demo mode is local to one browser and does not synchronize between devices.
-- Cloud mode requires a configured Supabase project and deployed frontend.
-- AI-powered recommendations, native App Store / Google Play packages, bank integrations, notifications and production security review are not included in this starter version.
-- Before real financial use, review database policies, add tests, backups, rate limits and privacy documentation.
-# Buddy
+## Project Documentation
+
+- [Aim and Objectives](docs/aim-and-objectives.md)
+- [Competitor Analysis](docs/competitor-analysis.md)
+- [SWOT Analysis](docs/swot.md)
+- [Use-Case Diagram](docs/use-case-diagram.md)
+- [ER Diagram](docs/er-diagram.md)
+- [Architecture](docs/architecture.md)
+- [Demo Data](seed/README.md)
+- [AI Usage](AI_USAGE.md)
+
+## Limitations
+
+BUDGY is an academic prototype. Bank integration,
+production security auditing and native mobile
+applications are outside the current project scope.
