@@ -1,51 +1,50 @@
 
 {
   "family": {
-    "name": "Demo Family",
-    "currency": "KZT"
+    "name": "Demo Family"
   },
   "transactions": [
     {
       "type": "income",
       "category": "Salary",
       "amount": 1200000,
-      "description": "Monthly salary",
+      "title": "Monthly salary",
       "date": "2026-12-01"
     },
     {
       "type": "expense",
       "category": "Food",
       "amount": 42000,
-      "description": "Groceries",
+      "title": "Groceries",
       "date": "2026-12-02"
     },
     {
       "type": "expense",
       "category": "Shopping",
       "amount": 500000,
-      "description": "New phone",
+      "title": "New phone",
       "date": "2026-12-03"
     },
     {
       "type": "expense",
       "category": "Transport",
       "amount": 15000,
-      "description": "Taxi",
+      "title": "Taxi",
       "date": "2026-12-04"
     }
   ],
   "budgets": [
     {
       "category": "Food",
-      "limit": 50000
+      "limit_amount": 50000
     },
     {
       "category": "Transport",
-      "limit": 40000
+      "limit_amount": 40000
     },
     {
       "category": "Shopping",
-      "limit": 450000
+      "limit_amount": 450000
     }
   ]
 }
