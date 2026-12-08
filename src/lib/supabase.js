@@ -7,3 +7,4 @@ export const supabase = createClient(
   supabaseUrl,
   supabaseAnonKey
 )
+console.log('Supabase URL:', supabaseUrl)

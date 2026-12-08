@@ -1,7 +1,9 @@
-
+import i18nInstance from "./i18n";
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Home,
+  Search,
   Plus,
   ChartNoAxesColumn,
   Users,
@@ -52,8 +54,10 @@ import {
 
 import { generateInsights } from './lib/insights'
 
+const tr = (key, options) => i18nInstance.t(key.replaceAll(".", "·"), { defaultValue: key, ...options })
+
 const money = n =>
-  new Intl.NumberFormat('en-US', {
+  new Intl.NumberFormat(i18nInstance.language, {
     style: 'currency',
     currency: 'KZT',
     maximumFractionDigits: 0
@@ -88,12 +92,14 @@ function RoleIcon({ role }) {
 }
 
 function roleName(role) {
-  if (role === 'owner') return 'Owner'
-  if (role === 'admin') return 'Admin'
-  return 'Member'
+  if (role === 'owner') return tr("Owner")
+  if (role === 'admin') return tr("Admin")
+  return tr("Member")
 }
 
 export default function App() {
+  const { i18n } = useTranslation();
+  const languagePicker = <select aria-label={tr("Language")} value={i18n.language} onChange={e => { localStorage.setItem("budgy-language", e.target.value); i18n.changeLanguage(e.target.value) }} style={{width: "auto", minWidth: 75}}><option value="en">EN</option><option value="ru">RU</option><option value="kk">KZ</option></select>
   const [user, setUser] = useState(null)
 
   const [data, setData] = useState({
@@ -106,6 +112,7 @@ export default function App() {
     budgets: []
   })
 
+  const [query, setQuery] = useState('')
   const [tab, setTab] = useState('Home')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -274,13 +281,13 @@ export default function App() {
         return result
       }, {})
   ).map(([category, value]) => ({
-    name: category,
+    name: tr(category),
     value
   }))
 
   const insights = useMemo(
     () => generateInsights(data.transactions, data.budgets),
-    [data.transactions, data.budgets]
+    [data.transactions, data.budgets, i18n.language]
   )
 
   async function act(fn) {
@@ -458,6 +465,7 @@ export default function App() {
 
   const navigation = [
     [Home, 'Home'],
+    [Search, 'Search'],
     [Plus, 'Add'],
     [Sparkles, 'AI Insights'],
     [ChartNoAxesColumn, 'Reports'],
@@ -468,22 +476,23 @@ export default function App() {
   if (!user && !demo) {
     return (
       <main className="auth">
+        {languagePicker}
         <div className="brand">
           <span className="brandicon">⌂</span>
           <h1>Budgy</h1>
-          <p>Every family, one plan, zero surprises.</p>
+          <p>{tr("Every family, one plan, zero surprises.")}</p>
         </div>
 
         <form className="panel authform" onSubmit={submitAuth}>
           <h2>
             {authMode === 'login'
-              ? 'Welcome back'
-              : 'Create your account'}
+              ? tr("Welcome back")
+              : tr("Create your account")}
           </h2>
 
           {authMode === 'signup' && (
             <input
-              placeholder="Your name"
+              placeholder={tr("Your name")}
               value={name}
               onChange={e => setName(e.target.value)}
               required
@@ -492,7 +501,7 @@ export default function App() {
 
           <input
             type="email"
-            placeholder="Email"
+            placeholder={tr("Email")}
             value={email}
             onChange={e => setEmail(e.target.value)}
             required
@@ -500,7 +509,7 @@ export default function App() {
 
           <input
             type="password"
-            placeholder="Password (min. 6 characters)"
+            placeholder={tr("Password (min. 6 characters)")}
             value={password}
             onChange={e => setPassword(e.target.value)}
             required
@@ -509,10 +518,10 @@ export default function App() {
 
           <button className="primary" disabled={busy}>
             {busy
-              ? 'Please wait...'
+              ? tr("Please wait...")
               : authMode === 'login'
-                ? 'Sign in'
-                : 'Sign up'}
+                ? tr("Sign in")
+                : tr("Sign up")}
           </button>
 
           <button
@@ -526,8 +535,8 @@ export default function App() {
             }}
           >
             {authMode === 'login'
-              ? 'Create an account'
-              : 'Already have an account? Sign in'}
+              ? tr("Create an account")
+              : tr("Already have an account? Sign in")}
           </button>
         </form>
 
@@ -540,7 +549,7 @@ export default function App() {
           </div>
         )}
 
-        <p className="muted center">Cloud mode · Supabase</p>
+        <p className="muted center">{tr("Cloud mode · Supabase")}</p>
       </main>
     )
   }
@@ -564,41 +573,40 @@ export default function App() {
         <nav>
           {navigation.map(([Icon, label]) => (
             <button
-              key={label}
+              key={tr(label)}
               className={tab === label ? 'navactive' : ''}
               onClick={() => setTab(label)}
             >
               <Icon size={19} />
-              {label}
+              {tr(label)}
             </button>
           ))}
         </nav>
 
         <div className="sidebottom">
           <span className="muted small">
-            {demo ? 'Demo mode' : 'Cloud account'}
+            {demo ? tr("Demo mode") : tr("Cloud account")}
           </span>
 
           {!demo && (
             <button onClick={() => act(signOut)}>
-              <LogOut size={17} />
-              Sign out
-            </button>
+              <LogOut size={17} />{tr("Sign out")}</button>
           )}
         </div>
       </aside>
 
       <main className="content">
         <header>
+          {languagePicker}
           <div>
-            <span className="eyebrow">FAMILY FINANCE</span>
-            <h1>{tab === 'Home' ? 'Good day 👋' : tab}</h1>
+            <span className="eyebrow">{tr("FAMILY FINANCE")}</span>
+            <h1>{tab === 'Home' ? tr("Good day 👋") : tr(tab)}</h1>
           </div>
 
           <button
             className="header-profile"
             onClick={() => setTab('Profile')}
-            title="Open profile"
+            title={tr("Open profile")}
           >
             <Avatar src={avatarUrl} name={displayName} />
           </button>
@@ -618,50 +626,53 @@ export default function App() {
         )}
 
         {demo && (
-          <div className="demo-banner">
-            You're exploring Budgy in Demo Mode. Data is saved only in this
-            browser.
-
-            <button
+          <div className="demo-banner">{tr("You're exploring Budgy in Demo Mode. Data is saved only in this browser.")}<button
               onClick={() => {
                 setDemo(false)
                 setError('')
                 setNotice('')
               }}
-            >
-              Use cloud login
-            </button>
+            >{tr("Use cloud login")}</button>
           </div>
         )}
 
+        {tab === 'Search' && <section className="panel formpanel">
+          <h2>{tr("Search")}</h2>
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder={tr("Search transactions, budgets and categories")} />
+          {query.trim() && (() => {
+            const matches = (...values) => values.some(v => String(v ?? '').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+            const txs = data.transactions.filter(x => matches(x.title, x.category, tr(x.category), x.amount, x.date))
+            const bs = data.budgets.filter(x => matches(x.category, tr(x.category), x.limit_amount))
+            const cs = [...new Set([...categories, ...data.transactions.map(x => x.category)])].filter(x => matches(x, tr(x)))
+            return <><h3>{tr("Transactions")} ({txs.length})</h3>{txs.map(x => <p key={x.id}>{x.title} · {tr(x.category)} · {money(x.amount)} · {x.date}</p>)}<h3>{tr("Budgets")} ({bs.length})</h3>{bs.map(x => <p key={x.id}>{tr(x.category)} · {money(x.limit_amount)}</p>)}<h3>{tr("Categories")} ({cs.length})</h3>{cs.map(x => <p key={x}>{tr(x)}</p>)}{!txs.length && !bs.length && !cs.length && <p>{tr("No results")}</p>}</>
+          })()}
+        </section>}
         {tab === 'Home' && (
           <>
             <section className="balance">
               <div className="balancehead">
                 <span>
                   {data.family?.name
-                    ? `${data.family.name} balance`
-                    : 'Family balance'}
+                    ? tr("{{name}} balance", {name: data.family.name})
+                    : tr("Family balance")}
                 </span>
 
                 <span className="month">
-                  {new Date().toLocaleString('en', { month: 'long' })}
+                  {new Date().toLocaleString(i18n.language, { month: 'long' })}
                 </span>
               </div>
 
               <strong>{money(balance)}</strong>
 
               <div className="balancefoot">
-                <span>Income {money(income)}</span>
-                <span>Spent {money(spent)}</span>
+                <span>{tr("Income")} {money(income)}</span>
+                <span>{tr("Spent")} {money(spent)}</span>
               </div>
             </section>
 
             <div className="sectionhead">
-              <h2>Budgets</h2>
-              <button className="textbutton" onClick={() => setTab('Add')}>
-                Manage
-              </button>
+              <h2>{tr("Budgets")}</h2>
+              <button className="textbutton" onClick={() => setTab('Add')}>{tr("Manage")}</button>
             </div>
 
             <section className="budgetlist">
@@ -669,7 +680,7 @@ export default function App() {
                 budgetRows.map(b => (
                   <div className="budgetrow" key={b.id}>
                     <div className="budgetlabel">
-                      <b>{b.category}</b>
+                      <b>{tr(b.category)}</b>
                       <span>
                         {money(b.used)} / {money(b.limit_amount)}
                       </span>
@@ -692,27 +703,22 @@ export default function App() {
 
                     {b.percent > 100 && (
                       <small className="over">
-                        ⚠ {b.category} is {Math.round(b.percent - 100)}%
-                        over budget
+                        ⚠ {tr("{{category}} is {{percent}}% over budget", {category: tr(b.category), percent: Math.round(b.percent - 100)})}
                       </small>
                     )}
                   </div>
                 ))
               ) : (
-                <p className="muted">
-                  No budgets yet. Add one in the Add section.
-                </p>
+                <p className="muted">{tr("No budgets yet. Add one in the Add section.")}</p>
               )}
             </section>
 
             <div className="sectionhead">
-              <h2>Recent transactions</h2>
+              <h2>{tr("Recent transactions")}</h2>
               <button
                 className="textbutton"
                 onClick={() => setTab('Reports')}
-              >
-                See reports
-              </button>
+              >{tr("See reports")}</button>
             </div>
 
             <section className="panel txlist">
@@ -728,7 +734,7 @@ export default function App() {
 
                   <div className="txdesc">
                     <b>{t.title}</b>
-                    <small>{t.category} · {t.date}</small>
+                    <small>{tr(t.category)} · {t.date}</small>
                   </div>
 
                   <strong
@@ -741,7 +747,7 @@ export default function App() {
               ))}
 
               {!data.transactions.length && (
-                <p className="muted">No transactions yet.</p>
+                <p className="muted">{tr("No transactions yet.")}</p>
               )}
             </section>
           </>
@@ -750,19 +756,17 @@ export default function App() {
         {tab === 'Add' && (
           <div className="two">
             <section className="panel formpanel">
-              <h2>Add transaction</h2>
+              <h2>{tr("Add transaction")}</h2>
 
               <form onSubmit={submitTx}>
-                <label>Type</label>
+                <label>{tr("Type")}</label>
 
                 <div className="switch">
                   <button
                     type="button"
                     className={tx.type === 'expense' ? 'chosen' : ''}
-                    onClick={() => setTx({ ...tx, type: 'expense' })}
-                  >
-                    Expense
-                  </button>
+                    onClick={() => setTx({ ...tx, type: 'expense', category: 'Food' })}
+                  >{tr("Expense")}</button>
 
                   <button
                     type="button"
@@ -774,20 +778,18 @@ export default function App() {
                         category: 'Income'
                       })
                     }
-                  >
-                    Income
-                  </button>
+                  >{tr("Income")}</button>
                 </div>
 
-                <label>Description</label>
+                <label>{tr("Description")}</label>
                 <input
-                  placeholder="e.g. Groceries"
+                  placeholder={tr("e.g. Groceries")}
                   value={tx.title}
                   onChange={e => setTx({ ...tx, title: e.target.value })}
                   required
                 />
 
-                <label>Amount (₸)</label>
+                <label>{tr("Amount (₸)")}</label>
                 <input
                   type="number"
                   min="1"
@@ -797,7 +799,7 @@ export default function App() {
                   required
                 />
 
-                <label>Category</label>
+                <label>{tr("Category")}</label>
                 <select
                   value={tx.category}
                   onChange={e => setTx({ ...tx, category: e.target.value })}
@@ -805,37 +807,35 @@ export default function App() {
                   {(tx.type === 'income'
                     ? ['Income', 'Salary', 'Freelance', 'Other']
                     : categories
-                  ).map(c => <option key={c}>{c}</option>)}
+                  ).map(c => <option key={c} value={c}>{tr(c)}</option>)}
                 </select>
 
-                <label>Date</label>
+                <label>{tr("Date")}</label>
                 <input
                   type="date"
                   value={tx.date}
                   onChange={e => setTx({ ...tx, date: e.target.value })}
                 />
 
-                <button className="primary" disabled={busy}>
-                  Save transaction
-                </button>
+                <button className="primary" disabled={busy}>{tr("Save transaction")}</button>
               </form>
             </section>
 
             <section className="panel formpanel">
-              <h2>Set a budget</h2>
+              <h2>{tr("Set a budget")}</h2>
 
               <form onSubmit={doBudget}>
-                <label>Category</label>
+                <label>{tr("Category")}</label>
                 <select
                   value={budget.category}
                   onChange={e =>
                     setBudget({ ...budget, category: e.target.value })
                   }
                 >
-                  {categories.map(c => <option key={c}>{c}</option>)}
+                  {categories.map(c => <option key={c} value={c}>{tr(c)}</option>)}
                 </select>
 
-                <label>Monthly limit (₸)</label>
+                <label>{tr("Monthly limit (₸)")}</label>
                 <input
                   type="number"
                   min="1"
@@ -846,14 +846,10 @@ export default function App() {
                   required
                 />
 
-                <button className="primary" disabled={busy}>
-                  Save budget
-                </button>
+                <button className="primary" disabled={busy}>{tr("Save budget")}</button>
               </form>
 
-              <p className="muted small">
-                Budgets track spending in the selected calendar month.
-              </p>
+              <p className="muted small">{tr("Budgets track spending in the selected calendar month.")}</p>
             </section>
           </div>
         )}
@@ -864,36 +860,33 @@ export default function App() {
               <div className="ai-heading">
                 <Sparkles size={28} />
                 <div>
-                  <h2>Your Financial Assistant</h2>
-                  <p>
-                    Personalized insights based on your family's financial
-                    activity.
-                  </p>
+                  <h2>{tr("Your Financial Assistant")}</h2>
+                  <p>{tr("Personalized insights based on your family's financial activity.")}</p>
                 </div>
               </div>
 
-              <span className="ai-label">MONTHLY FINANCIAL ANALYSIS</span>
+              <span className="ai-label">{tr("MONTHLY FINANCIAL ANALYSIS")}</span>
 
               <div className="ai-stats">
                 <div>
-                  <small>Income</small>
+                  <small>{tr("Income")}</small>
                   <strong className="green">{money(insights.totalIncome)}</strong>
                 </div>
                 <div>
-                  <small>Expenses</small>
+                  <small>{tr("Expenses")}</small>
                   <strong>{money(insights.totalSpent)}</strong>
                 </div>
                 <div>
-                  <small>Transactions</small>
+                  <small>{tr("Transactions")}</small>
                   <strong>{insights.transactionCount}</strong>
                 </div>
               </div>
             </div>
 
             <div className="sectionhead">
-              <h2>Personalized recommendations</h2>
+              <h2>{tr("Personalized recommendations")}</h2>
               <span className="muted small">
-                {insights.results.length} insights
+                {tr("{{count}} insights", {count: insights.results.length})}
               </span>
             </div>
 
@@ -908,17 +901,13 @@ export default function App() {
                 </div>
                 <p>{item.message}</p>
                 <div className="insight-action">
-                  <b>Recommended action</b>
+                  <b>{tr("Recommended action")}</b>
                   <p>{item.action}</p>
                 </div>
               </article>
             ))}
 
-            <p className="muted small">
-              Insights are calculated from recorded financial data.
-              They are informational suggestions, not professional
-              financial advice.
-            </p>
+            <p className="muted small">{tr("Insights are calculated from recorded financial data. They are informational suggestions, not professional financial advice.")}</p>
           </section>
         )}
 
@@ -926,22 +915,22 @@ export default function App() {
           <>
             <div className="stats">
               <div className="panel stat">
-                <span>Income</span>
+                <span>{tr("Income")}</span>
                 <b className="green">{money(income)}</b>
               </div>
               <div className="panel stat">
-                <span>Expenses</span>
+                <span>{tr("Expenses")}</span>
                 <b>{money(spent)}</b>
               </div>
               <div className="panel stat">
-                <span>Balance</span>
+                <span>{tr("Balance")}</span>
                 <b>{money(balance)}</b>
               </div>
             </div>
 
             <div className="two">
               <section className="panel chartpanel">
-                <h2>Spending by category</h2>
+                <h2>{tr("Spending by category")}</h2>
                 {byCategory.length ? (
                   <ResponsiveContainer width="100%" height={260}>
                     <PieChart>
@@ -963,32 +952,32 @@ export default function App() {
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <p className="muted">Add expenses to see your chart.</p>
+                  <p className="muted">{tr("Add expenses to see your chart.")}</p>
                 )}
               </section>
 
               <section className="panel chartpanel">
-                <h2>Budget usage</h2>
+                <h2>{tr("Budget usage")}</h2>
                 {budgetRows.length ? (
                   <ResponsiveContainer width="100%" height={260}>
                     <BarChart data={budgetRows}>
-                      <XAxis dataKey="category" />
+                      <XAxis dataKey="category" tickFormatter={tr} />
                       <YAxis />
                       <Tooltip formatter={value => money(value)} />
                       <Bar
-                        dataKey="used"
+                        name={tr("Spent")} dataKey="used"
                         fill="#654bd8"
                         radius={[7, 7, 0, 0]}
                       />
                       <Bar
-                        dataKey="limit_amount"
+                        name={tr("Monthly limit (₸)")} dataKey="limit_amount"
                         fill="#dcd5fb"
                         radius={[7, 7, 0, 0]}
                       />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <p className="muted">Set budgets to compare usage.</p>
+                  <p className="muted">{tr("Set budgets to compare usage.")}</p>
                 )}
               </section>
             </div>
@@ -1000,12 +989,12 @@ export default function App() {
             <section className="panel family-current">
               <div className="family-current-top">
                 <div>
-                  <span className="eyebrow">ACTIVE WORKSPACE</span>
-                  <h2>{data.family?.name || 'No active family'}</h2>
+                  <span className="eyebrow">{tr("ACTIVE WORKSPACE")}</span>
+                  <h2>{data.family?.name || tr("No active family")}</h2>
                   <p className="muted">
                     {data.family
-                      ? 'Your family members and shared household budget.'
-                      : 'Create a family or join one using an invite code.'}
+                      ? tr("Your family members and shared household budget.")
+                      : tr("Create a family or join one using an invite code.")}
                   </p>
                 </div>
                 <Users size={30} color="#654bd8" />
@@ -1013,18 +1002,16 @@ export default function App() {
 
               {data.family?.code && (
                 <div className="invitecode">
-                  <span>Family invite code</span>
+                  <span>{tr("Family invite code")}</span>
                   <div className="invite-code-row">
                     <b>{data.family.code}</b>
                     <button
                       type="button"
                       className="copy-button"
                       onClick={() => copyInvite(data.family.code)}
-                      title="Copy invite code"
+                      title={tr("Copy invite code")}
                     >
-                      <Copy size={17} />
-                      Copy
-                    </button>
+                      <Copy size={17} />{tr("Copy")}</button>
                   </div>
                 </div>
               )}
@@ -1032,9 +1019,9 @@ export default function App() {
 
             <section className="panel members-panel">
               <div className="sectionhead">
-                <h2>Family members</h2>
+                <h2>{tr("Family members")}</h2>
                 <span className="muted small">
-                  {data.members.length} members
+                  {tr("{{count}} members", {count: data.members.length})}
                 </span>
               </div>
 
@@ -1050,7 +1037,7 @@ export default function App() {
                       <div className="member-info">
                         <b>{member.full_name}</b>
                         <small>
-                          {member.user_id === user?.id ? 'You' : 'Family member'}
+                          {member.user_id === user?.id ? tr("You") : tr("Family member")}
                         </small>
                       </div>
                       <span className={`role-pill role-${member.role}`}>
@@ -1061,17 +1048,13 @@ export default function App() {
                   ))}
                 </div>
               ) : (
-                <p className="muted">
-                  No members to display yet. Create or join a family.
-                </p>
+                <p className="muted">{tr("No members to display yet. Create or join a family.")}</p>
               )}
             </section>
 
             <section className="panel family-switch-panel">
-              <h2>Your families</h2>
-              <p className="muted small">
-                Switch between the families you belong to.
-              </p>
+              <h2>{tr("Your families")}</h2>
+              <p className="muted small">{tr("Switch between the families you belong to.")}</p>
 
               {data.families.length ? (
                 <div className="family-list">
@@ -1084,63 +1067,52 @@ export default function App() {
                       </div>
                       {family.id === data.family?.id ? (
                         <span className="active-family-label">
-                          <Check size={15} /> Active
-                        </span>
+                          <Check size={15} />{tr("Active")}</span>
                       ) : (
                         <button
                           className="textbutton"
                           disabled={busy}
                           onClick={() => switchFamily(family.id)}
-                        >
-                          Switch
-                        </button>
+                        >{tr("Switch")}</button>
                       )}
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="muted">You haven't joined any families yet.</p>
+                <p className="muted">{tr("You haven't joined any families yet.")}</p>
               )}
             </section>
 
             <div className="two family-actions">
               <section className="panel formpanel">
-                <h2>Create a family</h2>
-                <p className="muted small">
-                  Start a new shared budget and invite your relatives.
-                </p>
+                <h2>{tr("Create a family")}</h2>
+                <p className="muted small">{tr("Start a new shared budget and invite your relatives.")}</p>
 
                 <form onSubmit={doFamily}>
-                  <label>Family name</label>
+                  <label>{tr("Family name")}</label>
                   <input
                     value={familyName}
                     onChange={e => setFamilyName(e.target.value)}
-                    placeholder="e.g. The Berik family"
+                    placeholder={tr("e.g. The Berik family")}
                     required
                   />
-                  <button className="primary" disabled={busy}>
-                    Create family
-                  </button>
+                  <button className="primary" disabled={busy}>{tr("Create family")}</button>
                 </form>
               </section>
 
               <section className="panel formpanel">
-                <h2>Join a family</h2>
-                <p className="muted small">
-                  Enter an invite code shared by a family member.
-                </p>
+                <h2>{tr("Join a family")}</h2>
+                <p className="muted small">{tr("Enter an invite code shared by a family member.")}</p>
 
                 <form onSubmit={doJoin}>
-                  <label>Invite code</label>
+                  <label>{tr("Invite code")}</label>
                   <input
                     value={invite}
                     onChange={e => setInvite(e.target.value)}
-                    placeholder="Enter family code"
+                    placeholder={tr("Enter family code")}
                     required
                   />
-                  <button className="primary" disabled={busy}>
-                    Join family
-                  </button>
+                  <button className="primary" disabled={busy}>{tr("Join family")}</button>
                 </form>
               </section>
             </div>
@@ -1152,7 +1124,7 @@ export default function App() {
             <section className="panel profile-hero">
               <div className="profile-avatar-large">
                 <Avatar src={avatarUrl} name={displayName} size={94} />
-                <label className="avatar-upload-button" title="Change avatar">
+                <label className="avatar-upload-button" title={tr("Change avatar")}>
                   <Camera size={17} />
                   <input
                     type="file"
@@ -1165,43 +1137,41 @@ export default function App() {
 
               <div className="profile-hero-info">
                 <h2>{displayName}</h2>
-                <p>{user?.email || 'Demo account'}</p>
+                <p>{user?.email || tr("Demo account")}</p>
                 <span className="profile-status">
-                  {demo ? 'Demo account' : 'Budgy member'}
+                  {demo ? tr("Demo account") : tr("Budgy member")}
                 </span>
               </div>
             </section>
 
             <section className="panel formpanel profile-edit">
-              <h2>Personal information</h2>
+              <h2>{tr("Personal information")}</h2>
 
               <form onSubmit={saveProfile}>
-                <label>Full name</label>
+                <label>{tr("Full name")}</label>
                 <input
                   value={profileName}
                   onChange={e => setProfileName(e.target.value)}
-                  placeholder="Your full name"
+                  placeholder={tr("Your full name")}
                   required
                 />
 
-                <label>Email address</label>
+                <label>{tr("Email address")}</label>
                 <input
-                  value={user?.email || 'Demo mode'}
+                  value={user?.email || tr("Demo mode")}
                   disabled
                   readOnly
                 />
 
-                <button className="primary" disabled={busy}>
-                  Save changes
-                </button>
+                <button className="primary" disabled={busy}>{tr("Save changes")}</button>
               </form>
             </section>
 
             <section className="panel profile-families">
               <div className="sectionhead">
-                <h2>My families</h2>
+                <h2>{tr("My families")}</h2>
                 <span className="muted small">
-                  {data.families.length} joined
+                  {tr("{{count}} joined", {count: data.families.length})}
                 </span>
               </div>
 
@@ -1219,39 +1189,30 @@ export default function App() {
                       </div>
                       {family.id === data.family?.id && (
                         <span className="active-family-label">
-                          <Check size={15} /> Active
-                        </span>
+                          <Check size={15} />{tr("Active")}</span>
                       )}
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="muted">
-                  You are not a member of any family yet. Go to Family to
-                  create or join one.
-                </p>
+                <p className="muted">{tr("You are not a member of any family yet. Go to Family to create or join one.")}</p>
               )}
 
               <button
                 className="primary profile-family-button"
                 onClick={() => setTab('Family')}
-              >
-                Manage families
-              </button>
+              >{tr("Manage families")}</button>
             </section>
           </div>
         )}
 
-        <footer>
-          Budgy · Every family, one plan, zero surprises.
-
-          <span>
+        <footer>{tr("Budgy · Every family, one plan, zero surprises.")}<span>
             {busy ? (
               <RefreshCw size={14} className="spin" />
             ) : (
               ' '
             )}
-            {demo ? 'Local demo data' : 'Connected workspace'}
+            {demo ? tr("Local demo data") : tr("Connected workspace")}
           </span>
         </footer>
       </main>
@@ -1259,12 +1220,12 @@ export default function App() {
       <nav className="mobilebar">
         {navigation.map(([Icon, label]) => (
           <button
-            key={label}
+            key={tr(label)}
             className={tab === label ? 'navactive' : ''}
             onClick={() => setTab(label)}
           >
             <Icon size={19} />
-            <small>{label === 'AI Insights' ? 'Insights' : label}</small>
+            <small>{label === 'AI Insights' ? tr("Insights") : tr(label)}</small>
           </button>
         ))}
       </nav>
