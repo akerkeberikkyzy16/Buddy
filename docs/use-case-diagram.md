@@ -1,97 +1,110 @@
 
 # BUDGY — Use-Case Diagram
 
-## System Overview
-
-BUDGY is a family budget management information
-system that allows users to manage shared household
-finances.
-
 ## Actors
 
-- Guest: An unauthenticated user.
-- Family Owner: A user who creates a family.
-- Family Admin: A designated administrator.
-- Family Member: An authenticated family participant.
+- Guest
+- Family Member
+- Family Admin
+- Family Owner
 
 ## Use-Case Diagram
 
 ```mermaid
 flowchart LR
-    Guest["Guest"]
-    Owner["Family Owner"]
-    Admin["Family Admin"]
-    Member["Family Member"]
+    G["Guest"]
+    M["Family Member"]
+    A["Family Admin"]
+    O["Family Owner"]
 
     subgraph BUDGY["BUDGY Family Budget Tracker"]
-        UC1(["Register / Login"])
-        UC2(["Create Family"])
-        UC3(["Join Family by Invite Code"])
-        UC4(["Switch Active Family"])
-        UC5(["View Family Dashboard"])
-        UC6(["Add Income"])
-        UC7(["Add Expense"])
-        UC8(["Edit / Delete Transactions"])
-        UC9(["Manage Monthly Budgets"])
-        UC10(["View Financial Reports"])
-        UC11(["View Family Members"])
-        UC12(["Update Profile / Avatar"])
-        UC13(["Manage Member Roles - Planned"])
+        U1(["Register / Login"])
+        U2(["Create Family"])
+        U3(["Join Family"])
+        U4(["Switch Family"])
+        U5(["View Dashboard"])
+        U6(["Add Income / Expense"])
+        U7(["View Reports"])
+        U8(["View Financial Insights"])
+        U9(["Search Financial Data"])
+        U10(["Change Language"])
+        U11(["Manage Profile"])
+        U12(["View Family Members"])
+        U13(["Access Admin Panel"])
+        U14(["Edit Transactions"])
+        U15(["Delete Transactions"])
+        U16(["Manage Budgets"])
+        U17(["Remove Members"])
+        U18(["Assign Admin Roles"])
+        U19(["Remove Administrators"])
     end
 
-    Guest --- UC1
+    G --- U1
+    G --- U10
 
-    Owner --- UC2
-    Owner --- UC4
-    Owner --- UC11
-    Owner -.-> UC13
+    M --- U2
+    M --- U3
+    M --- U4
+    M --- U5
+    M --- U6
+    M --- U7
+    M --- U8
+    M --- U9
+    M --- U10
+    M --- U11
+    M --- U12
 
-    Admin --- UC5
-    Admin --- UC9
-    Admin --- UC11
-    Admin -.-> UC13
+    A --- U13
+    A --- U14
+    A --- U15
+    A --- U16
+    A --- U17
 
-    Member --- UC3
-    Member --- UC4
-    Member --- UC5
-    Member --- UC6
-    Member --- UC7
-    Member --- UC8
-    Member --- UC9
-    Member --- UC10
-    Member --- UC11
-    Member --- UC12
+    O --- U18
+    O --- U19
 
-    Owner --> Member
-    Admin --> Member
+    O -->|Inherits permissions| A
+    A -->|Inherits permissions| M
 
-    classDef actor fill:#EDE9FE,stroke:#6047CC,color:#29204F
-    classDef usecase fill:#F0FDF4,stroke:#65A34D,color:#29204F
-    classDef planned fill:#FFF4CC,stroke:#D4A72C,color:#29204F
-
-    class Guest,Owner,Admin,Member actor
-    class UC1,UC2,UC3,UC4,UC5,UC6,UC7,UC8,UC9,UC10,UC11,UC12 usecase
-    class UC13 planned
+    classDef actor fill:#EDE9FE,stroke:#654bd8,color:#30245f
+    classDef usecase fill:#F0FDF4,stroke:#65A34D,color:#30245f
+    class G,M,A,O actor
+    class U1,U2,U3,U4,U5,U6,U7,U8,U9,U10,U11,U12,U13,U14,U15,U16,U17,U18,U19 usecase
 ```
+
+## Role Hierarchy
+
+### Family Member
+
+Can access shared family information,
+record transactions, search financial data,
+view reports and receive financial insights.
+
+### Family Admin
+
+Has member permissions and additional
+administrative permissions for managing
+financial records and regular members.
+
+### Family Owner
+
+Has administrator permissions and can
+manage administrator roles.
 
 ## Access Control
 
-- Users must authenticate to access family data.
-- A family creator receives the owner role.
-- Users joining through an invitation code receive
-  the member role.
-- A user may belong to multiple families.
-- Users can switch between families they belong to.
-- Row Level Security restricts access to family data.
-- Owner, admin and member roles exist in the database.
-- Role-specific administrative permissions are
-  planned but not yet enforced by the supplied
-  transaction and budget policies.
+Authentication is provided by Supabase Auth.
+
+Database access is controlled through
+Row Level Security and membership roles.
+
+The owner role is protected from removal
+through the administrative interface.
 
 ## Implementation Status
 
-The diagram represents documented application
-features and database-supported operations.
-Live testing is required to verify each workflow.
+The diagram describes the current application
+features and intended role permissions.
 
-Dashed connections represent planned functionality.
+Administrative permissions require functional
+verification using separate user accounts.
