@@ -1,0 +1,14 @@
+.budgy-ai { margin-bottom: 16px; min-width: 0; }
+.budgy-ai-compose { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; }
+.budgy-ai-compose input { flex: 1 1 220px; min-width: 0; }
+.budgy-ai-compose button { display: inline-flex; align-items: center; gap: 8px; }
+.budgy-ai-messages { display: grid; gap: 8px; max-height: 360px; overflow: auto; margin-bottom: 12px; }
+.budgy-ai-messages p { margin: 0; padding: 10px 14px; border-radius: 12px; background: #f5f2fd; white-space: pre-wrap; overflow-wrap: anywhere; }
+.budgy-ai-messages .budgy-ai-user { justify-self: end; background: #e9e1fb; }
+.budgy-ai-upload, .budgy-ai-review { border-top: 1px solid #e9e1fb; margin-top: 16px; padding-top: 16px; }
+.budgy-ai-upload label { display: grid; gap: 8px; }
+.budgy-ai-review button, .budgy-ai-upload button { margin-right: 8px; }
+.budgy-ai-row { display: grid; grid-template-columns: auto repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; align-items: center; padding: 8px 0; }
+.budgy-ai-row input, .budgy-ai-row select { min-width: 0; }
+.budgy-ai-row input[type="checkbox"] { width: auto; }
+.budgy-ai-row small { grid-column: 2 / -1; }
