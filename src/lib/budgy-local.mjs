@@ -62,25 +62,30 @@ const currencyPattern = /₸|\b(?:KZT|USD|EUR|RUB|GBP|CNY|UZS)\b|тенге|те
 const currencyCode = value => ({ '₸': 'KZT', тенге: 'KZT', теңге: 'KZT', '$': 'USD', '€': 'EUR', '₽': 'RUB', '£': 'GBP' }[value.toLowerCase()] || value.toUpperCase())
 const amountPattern = /(?:^|\s)([+−-])\s*(\d{1,3}(?:[ ,.]\d{3})+(?:[,.]\d{2})?|\d+(?:[,.]\d{2})?)(?=\s|[₸€$₽£]|$)/gu
 
+const kaspiDateStart = /^(\d{2}\.\d{2}\.\d{2})(?=\s|$)/u
+const kaspiForeignAmount = /\(\s*[+−-]\s*[\d ,.]+\s*(?:USD|EUR|RUB|GBP|CNY|UZS)\s*\)/giu
+
 function statementDate(value) {
   if (value.includes('-')) return value
   const [day, month, year] = value.split(/[./]/u)
-  return [year, month, day].join('-')
+  return [year.length === 2 ? '20' + year : year, month, day].join('-')
 }
 
 export function parseStatement(pages) {
   const rows = []
   let unread = 0
+  const kaspi = /kaspi\s*gold/iu.test(pages.flat().join(' ').normalize('NFKC'))
   const documentCurrencies = [...new Set(pages.flat().join(' ').match(currencyPattern)?.map(currencyCode) || [])]
   const documentCurrency = documentCurrencies.length === 1 ? documentCurrencies[0] : ''
   for (const page of pages) {
     if (!page.length) unread++
     for (const line of page) {
       const text = line.normalize('NFKC').replace(/\s+/gu, ' ').trim()
-      const dateMatch = text.match(dateStart)
+      const dateMatch = text.match(dateStart) || (kaspi && text.match(kaspiDateStart))
       if (!dateMatch) continue
       const date = statementDate(dateMatch[1])
-      const body = text.slice(dateMatch[0].length).trim()
+      const rawBody = text.slice(dateMatch[0].length).trim()
+      const body = kaspi && rawBody.includes('₸') ? rawBody.replace(kaspiForeignAmount, ' ') : rawBody
       const matches = [...body.matchAll(amountPattern)]
       const match = matches[0]
       const lineCurrencies = [...new Set(body.match(currencyPattern)?.map(currencyCode) || [])]
