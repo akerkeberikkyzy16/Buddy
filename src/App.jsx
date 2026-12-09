@@ -52,6 +52,7 @@ import {
   uploadAvatar
 } from './lib/data'
 
+import BudgyAI from './BudgyAI.jsx'
 import { generateInsights } from './lib/insights'
 
 const tr = (key, options) => i18nInstance.t(key.replaceAll(".", "·"), { defaultValue: key, ...options })
@@ -471,7 +472,7 @@ export default function App() {
     [Home, 'Home'],
     [Search, 'Search'],
     [Plus, 'Add'],
-    [Sparkles, 'AI Insights'],
+    [Sparkles, 'Budgy AI'],
     [ChartNoAxesColumn, 'Reports'],
     [Users, 'Family'],
     [UserRound, 'Profile'],
@@ -860,8 +861,10 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'AI Insights' && (
+        {tab === 'Budgy AI' && (
           <section className="ai-insights">
+            <BudgyAI key={JSON.stringify([user?.id, data.family?.id])} data={data} user={user}
+              categories={categories} language={i18n.language} tr={tr} refresh={refresh} />
             <div className="panel ai-intro">
               <div className="ai-heading">
                 <Sparkles size={28} />
@@ -1231,7 +1234,7 @@ export default function App() {
             onClick={() => setTab(label)}
           >
             <Icon size={19} />
-            <small>{label === 'AI Insights' ? tr("Insights") : tr(label)}</small>
+            <small>{tr(label)}</small>
           </button>
         ))}
       </nav>

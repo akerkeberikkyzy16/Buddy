@@ -142,6 +142,20 @@ export async function signOut() {
   if (error) throw error
 }
 
+async function loadTransactions(familyId) {
+  const rows = []
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from('transactions').select('*')
+      .eq('family_id', familyId)
+      .order('date', { ascending: false }).order('id', { ascending: false })
+      .range(offset, offset + pageSize - 1)
+    if (error) return { data: null, error }
+    rows.push(...data)
+    if (data.length < pageSize) return { data: rows, error: null }
+  }
+}
+
 export async function loadData(user) {
   if (!supabase) return read()
 
@@ -222,11 +236,7 @@ export async function loadData(user) {
     { data: budgets, error: budgetsError },
     { data: memberRows, error: membersError }
   ] = await Promise.all([
-    supabase
-      .from('transactions')
-      .select('*')
-      .eq('family_id', activeFamily.id)
-      .order('date', { ascending: false }),
+    loadTransactions(activeFamily.id),
 
     supabase
       .from('budgets')
@@ -495,4 +505,19 @@ export async function saveBudget(user, category, limit_amount) {
     )
 
   if (error) throw error
+}
+
+export async function importTransactions(user, familyId, rows) {
+  if (!supabase || !user?.id || !familyId) throw Error('A signed-in family is required.')
+
+  const { data, error } = await supabase
+    .from('transactions')
+    .upsert(rows.map(({ id, title, category, type, amount, date }) => ({
+      id, title: title.trim(), category, type, amount: Number(amount), date,
+      family_id: familyId, created_by: user.id
+    })), { onConflict: 'id', ignoreDuplicates: true })
+    .select('id')
+
+  if (error) throw error
+  return data.length
 }

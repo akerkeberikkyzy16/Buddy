@@ -59,7 +59,7 @@ https://buddy-53cu.netlify.app
 7. Category-based monthly budgets.
 8. Automatic balance calculation.
 9. Financial reports and charts.
-10. Rule-based financial recommendations.
+10. Budgy AI chat, PDF statement import, and rule-based recommendations.
 11. Profile and avatar management.
 12. Multilingual interface.
 13. Global search.
@@ -111,7 +111,7 @@ Row Level Security and database functions.
 The permission matrix represents the intended
 access rules and requires role-based testing.
 
-## Financial Insights
+## Budgy AI
 
 BUDGY provides rule-based financial recommendations
 using recorded income, expenses and budget limits.
@@ -124,8 +124,17 @@ The feature identifies:
 - Expenses exceeding income
 - Remaining monthly balance
 
-The application does not require an external
-generative AI API for these recommendations.
+Budgy AI answers common budget questions using local rules and the selected
+family's saved data. There are no AI API credentials or server functions.
+
+The PDF reader loads pinned PDF.js assets from jsDelivr when needed and
+processes the document in the browser. Only selected operations are sent
+to the existing Supabase database after confirmation. The initial reader
+supports text PDFs containing date-first rows, explicit +/- amounts and
+identifiable currencies. It does not support scans or guarantee all bank
+layouts. Review the parsed rows against the PDF, especially after a
+partial-read warning. KZT operations can be imported. Limits are 3 MB,
+25 pages and 200 parsed operations per file.
 
 ## Final Demo Components
 
@@ -255,6 +264,5 @@ Buddy/
 
 BUDGY is an academic prototype.
 
-Bank integration, external generative AI services,
-production security auditing and native mobile
+Direct bank connections, production security auditing and native mobile
 applications are outside the current project scope.
